@@ -1,8 +1,24 @@
-from fastapi import APIRouter
-from .models import FollowRequest
-from .storage import followers, following
+from fastapi import APIRouter, HTTPException
+from .models import FollowRequest, UserCreate, UserLogin
+from .storage import followers, following, users
 
 router = APIRouter()
+
+
+@router.post("/signup")
+def signup(payload: UserCreate):
+    if payload.email in users:
+        raise HTTPException(status_code=400, detail="User already exists")
+    users[payload.email] = {"email": payload.email, "password": payload.password}
+    return {"message": "User created successfully"}
+
+
+@router.post("/login")
+def login(payload: UserLogin):
+    user = users.get(payload.email)
+    if not user or user["password"] != payload.password:
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+    return {"message": "Login successful"}
 
 
 @router.post("/follow")
